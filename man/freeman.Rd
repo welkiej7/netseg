@@ -92,14 +92,14 @@ Social Networks." \emph{Social Networks} 39: 14–32.
 \doi{10.1016/j.socnet.2014.04.001}
 }
 \seealso{
-Other segregation measures: 
-\code{\link{assort}()},
-\code{\link{coleman}()},
-\code{\link{ei}()},
-\code{\link{gamix}()},
-\code{\link{orwg}()},
-\code{\link{smi}()},
-\code{\link{ssi}()}
+Other segregation measures:
+\code{\link[=assort]{assort()}},
+\code{\link[=coleman]{coleman()}},
+\code{\link[=ei]{ei()}},
+\code{\link[=gamix]{gamix()}},
+\code{\link[=orwg]{orwg()}},
+\code{\link[=smi]{smi()}},
+\code{\link[=ssi]{ssi()}}
 }
 \concept{segregation measures}
 \keyword{graphs}

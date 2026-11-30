@@ -77,13 +77,13 @@ Echenique, F., & Fryer Jr, R. G. (2007). A measure of segregation based on
 social interactions. The Quarterly Journal of Economics, 122(2), 441-485.
 }
 \seealso{
-Other segregation measures: 
-\code{\link{assort}()},
-\code{\link{coleman}()},
-\code{\link{ei}()},
-\code{\link{freeman}()},
-\code{\link{gamix}()},
-\code{\link{orwg}()},
-\code{\link{smi}()}
+Other segregation measures:
+\code{\link[=assort]{assort()}},
+\code{\link[=coleman]{coleman()}},
+\code{\link[=ei]{ei()}},
+\code{\link[=freeman]{freeman()}},
+\code{\link[=gamix]{gamix()}},
+\code{\link[=orwg]{orwg()}},
+\code{\link[=smi]{smi()}}
 }
 \concept{segregation measures}

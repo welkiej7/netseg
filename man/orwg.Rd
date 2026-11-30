@@ -53,13 +53,13 @@ Moody, Jim (2001) "Race, school integration, and friendship segregation in
 America", American Journal of Sociology, 107(3):679--377
 }
 \seealso{
-Other segregation measures: 
-\code{\link{assort}()},
-\code{\link{coleman}()},
-\code{\link{ei}()},
-\code{\link{freeman}()},
-\code{\link{gamix}()},
-\code{\link{smi}()},
-\code{\link{ssi}()}
+Other segregation measures:
+\code{\link[=assort]{assort()}},
+\code{\link[=coleman]{coleman()}},
+\code{\link[=ei]{ei()}},
+\code{\link[=freeman]{freeman()}},
+\code{\link[=gamix]{gamix()}},
+\code{\link[=smi]{smi()}},
+\code{\link[=ssi]{ssi()}}
 }
 \concept{segregation measures}

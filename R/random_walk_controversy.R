@@ -1,5 +1,6 @@
 
 reduce_matrix_rwc <- function(matrix_in, group_idx) {
+  # Reduces the walk matrix for the OVSO calcaulation.
   val <- matrix_in[group_idx, group_idx]
   row_sum_excl <- sum(matrix_in[group_idx, ]) - val
   col_sum_excl <- sum(matrix_in[, group_idx]) - val
@@ -18,62 +19,68 @@ walk_rwc <- function(graph,
                      mode = "out",
                      verbose = TRUE) {
 
-  walks <- lapply(start_nodes, function(start) {
-    as.integer(igraph::random_walk(graph, start = start, steps = walk_length, mode = mode))
+  # Walk algorithm for RWC. Walkers who get stuck
+  # still analysed for the calculation.
+  walks <- lapply(start_nodes, function(start_node) {
+    as.integer(igraph::random_walk(graph,
+                                   start = start_node,
+                                   steps = walk_length,
+                                   mode  = mode))
   })
 
-  walk_lengths <- lengths(walks)
+  walk_lengths    <- lengths(walks)
+  expected_length <- walk_length + 1
 
-  complete_indices <- which(walk_lengths == walk_length + 1)
 
-  if (length(walks) != length(complete_indices)) {
-    if (verbose) {
-      warning(sprintf("%d walks out of %d ended prematurely.
+  walk_mat <- do.call(rbind, lapply(walks, function(walk) {
+    c(walk, rep(NA_integer_, expected_length - length(walk)))
+  }))
+
+  is_inf <- matrix(!is.na(walk_mat) & walk_mat %in% influential_nodes,
+                   nrow = nrow(walk_mat),
+                   ncol = ncol(walk_mat))
+
+  is_inf[, 1] <- FALSE
+
+  is_complete <- walk_lengths == expected_length
+  has_hit     <- rowSums(is_inf) > 0
+  is_valid    <- is_complete & has_hit
+
+  n_walks      <- length(walks)
+  n_valid      <- sum(is_valid)
+  n_incomplete <- sum(!is_complete)
+  n_no_hits    <- sum(!has_hit)
+
+  if (verbose && n_incomplete > 0) {
+    warning(sprintf("%d walks out of %d ended prematurely.
                       This might indicate that the graph is not connected or
-                      some walkers got stuck. RWC will be calculated with completed walks",
-                      length(walks) - length(complete_indices), length(walks)), call. = FALSE)
-    }
+                      some walkers got stuck. Premature walks are discarded.",
+                    n_incomplete, n_walks), call. = FALSE)
   }
 
-  if (length(complete_indices) == 0) {
-    stop("All walks ended prematurely.")
+  if (n_valid == 0) {
+    stop(sprintf("No valid walks: %d walks out of %d never visited an influential
+                 node and %d ended prematurely.",
+                 n_no_hits, n_walks, n_incomplete), call. = FALSE)
   }
 
-  results_mat <- do.call(rbind, walks[complete_indices])
-  is_inf <- matrix(results_mat %in% influential_nodes,
-                   nrow = nrow(results_mat),
-                   ncol = ncol(results_mat))
-  successful_hits <- rowSums(is_inf)
 
-  no_hit_mask <- successful_hits == 0
-  n_no_hits <- sum(no_hit_mask)
+  valid_walk_idx    <- which(is_valid)
+  walk_mat_valid    <- walk_mat[valid_walk_idx, , drop = FALSE]
+  is_inf_valid      <- is_inf[valid_walk_idx, , drop = FALSE]
+  first_hit_col     <- max.col(is_inf_valid, ties.method = "first")
+  first_hit_node_id <- walk_mat_valid[cbind(seq_len(nrow(walk_mat_valid)), first_hit_col)]
 
-  if (n_no_hits > 0) {
-    if (verbose) {
-      warning(sprintf("%d walks out of %d never visited an influential node.",
-                      n_no_hits, nrow(results_mat)), call. = FALSE)
-    }
-    if (n_no_hits == nrow(results_mat)) {
-      stop("None of the completed walks reached an influential node.")
-    }
-  }
+  membership_first_hit   <- membership[first_hit_node_id]
+  start_nodes_valid      <- start_nodes[valid_walk_idx]
+  membership_start_nodes <- membership[start_nodes_valid]
 
-  valid_hits_idx <- which(!no_hit_mask)
-  results_mat_valid <- results_mat[valid_hits_idx, , drop = FALSE]
-  is_inf_valid <- is_inf[valid_hits_idx, , drop = FALSE]
-  results_indexed <- max.col(is_inf_valid, ties.method = "first")
-  hit_node_ids <- results_mat_valid[cbind(1:nrow(results_mat_valid), results_indexed)]
-  membership_first_hit <- membership[hit_node_ids]
+  community_levels <- sort(unique(membership))
+  transition_counts <- table(factor(membership_start_nodes, levels = community_levels),
+                             factor(membership_first_hit,   levels = community_levels))
 
-  start_nodes_successful <- start_nodes[complete_indices][valid_hits_idx]
-  start_nodes_membership <- membership[start_nodes_successful]
-  uq_membership <- sort(unique(membership))
-  mm <- table(factor(start_nodes_membership, levels = uq_membership),
-              factor(membership_first_hit, levels = uq_membership))
-
-  return(as.matrix(mm))
+  return(as.matrix(transition_counts))
 }
-
 
 #' Random Walk Controversy
 #'
@@ -82,16 +89,21 @@ walk_rwc <- function(graph,
 #' @param graph An \code{igraph} graph object.
 #' @param maximum_walk_length Integer. Maximum number of steps a walker can take.
 #' @param n_sim Integer. Number of random walks to simulate.
-#' @param influential_nodes List of vertex IDs considered influential.
+#' @param influential_nodes List of vertex IDs considered as influential nodes.
 #' @param mode Character. "out", "in", or NULL for random walks in directed graphs.
 #' @param k_top Integer. Number of highest-degree nodes to classify as influential.
 #' @param null_models List of \code{igraph} objects representing baseline graphs.
 #' @param balanced Logical. Distribute influential nodes equally across all groups.
 #' @param calc_mode Character. "ovso" or "individual".
-#' @param verbose Logical. If TRUE, emits warnings for prematurely ended walks.
-#'
+#' @param verbose Logical. If \code{FALSE}, warnings for prematurely ended walks will not be raised.
+#' @details
+#' This function calculates the Random Walk Controversy score of the given graph.
+#' For graphs with more than two unique membership groups it will calculate either with
+#' \code{ovso} or \code{individual} method. If \code{individual} method is used it uses the original
+#' definition in the cited article. If \code{ovso} is used it will collapse the multiple cross group
+#' walks for calculation.
 #' @return A numeric Random Walk Controversy score.
-#' @references Garimella, Kiran, et al. "Quantifying controversy on social media." (2018).
+#' @references Garimella, Kiran, et al. "Quantifying controversy on social media." (2018), ACM Trans. Soc. Comput.
 #' @export
 random_walk_controversy <- function(membership, graph, maximum_walk_length = 1000,
                                     n_sim = 10000, influential_nodes = NULL,
@@ -141,7 +153,10 @@ random_walk_controversy <- function(membership, graph, maximum_walk_length = 100
 
   if (!is.null(k_top)) {
     if (k_top <= 0) stop("Expected a positive integer for k_top.")
-    influential_nodes <- get_influential_nodes_top_k(graph, membership, mode = r_mode, k_top = k_top, balanced = balanced)
+    influential_nodes <- get_influential_nodes_top_k(graph, membership,
+                                                     mode = r_mode,
+                                                     k_top = k_top,
+                                                     balanced = balanced)
   } else {
     if (length(influential_nodes) == 0) stop("Given Influential nodes list does not contain any element.")
     influential_nodes <- as.integer(influential_nodes)
@@ -154,7 +169,8 @@ random_walk_controversy <- function(membership, graph, maximum_walk_length = 100
     g_nodes <- which(membership == g)
     valid_g_nodes <- setdiff(g_nodes, influential_nodes)
     if (length(valid_g_nodes) == 0) {
-      stop(sprintf("Group %s has no non-influential nodes to start walks from.", as.character(g)))
+      stop(sprintf("Group %s has no non-influential nodes to start walks from.",
+                   as.character(g)))
     }
     valid_nodes_by_group[[as.character(g)]] <- valid_g_nodes
   }
@@ -167,7 +183,9 @@ random_walk_controversy <- function(membership, graph, maximum_walk_length = 100
   for (g in unique_groups) {
     count <- counts[[as.character(g)]]
     if (count > 0) {
-      start_nodes[start_idx:(start_idx + count - 1)] <- sample(valid_nodes_by_group[[as.character(g)]], size = count, replace = TRUE)
+      start_nodes[start_idx:(start_idx + count - 1)] <- sample(valid_nodes_by_group[[as.character(g)]],
+                                                               size = count,
+                                                               replace = TRUE)
       start_idx <- start_idx + count
     }
   }
@@ -181,7 +199,10 @@ random_walk_controversy <- function(membership, graph, maximum_walk_length = 100
                              verbose = verbose)
 
   if (calc_mode == "individual") {
-
+    # If the calculation mode is individual, we rely on the
+    # original definition of the calculation. The diagonal
+    # of the walk matrix multiplied minus the all other
+    # entries multiplied.
     col_sums <- colSums(mm_walk_matrix)
     col_sums[col_sums == 0] <- 1
     ratio_mm_walk_matrix <- sweep(mm_walk_matrix, 2, col_sums, FUN = "/")

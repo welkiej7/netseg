@@ -62,13 +62,13 @@ organizational crises: An experimental simulation. \emph{Social Psychology
 Quarterly}, 123-140.
 }
 \seealso{
-Other segregation measures: 
-\code{\link{assort}()},
-\code{\link{coleman}()},
-\code{\link{freeman}()},
-\code{\link{gamix}()},
-\code{\link{orwg}()},
-\code{\link{smi}()},
-\code{\link{ssi}()}
+Other segregation measures:
+\code{\link[=assort]{assort()}},
+\code{\link[=coleman]{coleman()}},
+\code{\link[=freeman]{freeman()}},
+\code{\link[=gamix]{gamix()}},
+\code{\link[=orwg]{orwg()}},
+\code{\link[=smi]{smi()}},
+\code{\link[=ssi]{ssi()}}
 }
 \concept{segregation measures}

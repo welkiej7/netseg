@@ -15,7 +15,7 @@ testthat::test_that("boundary_connectivity yields 0.15 for WhiteKinship data",{
 
 testthat::test_that("get_boundary_nodes returns correct boundary nodes in WhiteKinship data",{
   bnodes <- get_boundary_nodes(WhiteKinship,
-                               igraph::get.vertex.attribute(WhiteKinship,
+                               igraph::vertex_attr(WhiteKinship,
                                                             "gender"))
   testthat::expect_equal(length(bnodes$name), 3)
   testthat::expect_equal(sum(bnodes$name == c("Brother's Daughter",
@@ -31,13 +31,13 @@ testthat::test_that("get_boundary_nodes returns correct boundary nodes in WhiteK
 testthat::test_that("get_boundary_nodes returns correct nodes for directed graphs",{
   # mode definition out test first
   bnodes <- get_boundary_nodes(Classroom,
-                               igraph::get.vertex.attribute(Classroom, "gender"),
+                               igraph::vertex_attr(Classroom, "gender"),
                                mode = "out")
   testthat::expect_equal(length(bnodes$name), 2)
   testthat::expect_equal(sum(bnodes$name == c(1006,1042)), 2)
   # mode definition in test
   bnodes <- get_boundary_nodes(Classroom,
-                               igraph::get.vertex.attribute(Classroom, "gender"),
+                               igraph::vertex_attr(Classroom, "gender"),
                                mode = "in")
   testthat::expect_equal(length(bnodes$name), 2)
   testthat::expect_equal(sum(bnodes$name == c(1006,1042)), 2)
@@ -63,3 +63,46 @@ testthat::test_that("boundary_connectivity warns and returns the correct value f
 
 
 
+testthat::test_that("boundary_connectivity gives the same value for every membership format", {
+  gender <- igraph::vertex_attr(WhiteKinship, "gender")
+  testthat::expect_equal(boundary_connectivity("gender", WhiteKinship), 0.15)
+  testthat::expect_equal(boundary_connectivity(gender, WhiteKinship), 0.15)
+  testthat::expect_equal(boundary_connectivity(factor(gender), WhiteKinship), 0.15)
+  testthat::expect_equal(boundary_connectivity(as.integer(factor(gender)), WhiteKinship), 0.15)
+})
+
+testthat::test_that("boundary_connectivity rejects null models that do not match the graph", {
+  testthat::expect_error(
+    boundary_connectivity("gender", WhiteKinship,
+                          null_models = list(igraph::make_ring(3))),
+    "same number of vertices"
+  )
+  testthat::expect_error(
+    boundary_connectivity("gender", WhiteKinship,
+                          null_models = list(igraph::as_directed(WhiteKinship))),
+    "same directedness"
+  )
+  # The graph as its own null model gives observed - expected = 0.
+  testthat::expect_equal(
+    boundary_connectivity("gender", WhiteKinship, null_models = list(WhiteKinship)),
+    0
+  )
+})
+
+testthat::test_that("boundary_connectivity rejects NA memberships", {
+  gender <- igraph::vertex_attr(WhiteKinship, "gender")
+  gender[1] <- NA
+  testthat::expect_error(
+    boundary_connectivity(gender, WhiteKinship),
+    "NA values"
+  )
+})
+
+testthat::test_that("boundary_connectivity rejects invalid relax values", {
+  testthat::expect_error(boundary_connectivity("gender", WhiteKinship, relax = NA),
+                         "single TRUE or FALSE")
+  testthat::expect_error(boundary_connectivity("gender", WhiteKinship, relax = c(TRUE, FALSE)),
+                         "single TRUE or FALSE")
+  testthat::expect_error(boundary_connectivity("gender", WhiteKinship, relax = "yes"),
+                         "single TRUE or FALSE")
+})

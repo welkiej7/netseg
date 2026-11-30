@@ -54,6 +54,22 @@ prob_within_group <- 0.05
 prob_between_levels <- c(none = 0.05, moderate = 0.01, strong = 0.001)
 
 
+# Directed (mutual) SBM in which a few non-influential nodes lose all out-edges.
+# Few sinks are used so that a sufficient share of walks still completes.
+make_sink_sbm <- function(sink_candidates = c(1, 101)) {
+  sbm_graph <- igraph::as_directed(make_sbm_graph(prob_within_group, 0.01), mode = "mutual")
+  group_membership <- rep(1:2, each = 100)
+  influential_nodes <- select_top_degree_by_group(sbm_graph, group_membership, 5, mode = "out")
+
+  sink_nodes <- setdiff(sink_candidates, influential_nodes)
+  sink_out_edges <- unlist(igraph::incident_edges(sbm_graph, sink_nodes, mode = "out"))
+
+  list(graph = igraph::delete_edges(sbm_graph, sink_out_edges),
+       membership = group_membership,
+       influential_nodes = influential_nodes)
+}
+
+
 testthat::test_that("OVSO RWC increases with SBM polarization (2 groups)", {
   set.seed(42)
   scores <- vapply(prob_between_levels,
@@ -113,19 +129,14 @@ testthat::test_that("Fully separated SBM yields RWC close to 1 and warns about c
 
 testthat::test_that("Walks stuck at sinks raise the premature-ending warning", {
   set.seed(42)
-  sbm_graph <- igraph::as_directed(make_sbm_graph(prob_within_group, 0.01), mode = "mutual")
-  group_membership <- rep(1:2, each = 100)
-  influential_nodes <- select_top_degree_by_group(sbm_graph, group_membership, 5, mode = "out")
-
-  sink_nodes <- setdiff(c(1:10, 101:110), influential_nodes)
-  sbm_graph <- igraph::delete_edges(sbm_graph, igraph::incident(sbm_graph, sink_nodes, mode = "out"))
+  sink_sbm <- make_sink_sbm()
 
   captured <- collect_warning_messages(random_walk_controversy(
-    membership = group_membership,
-    graph = sbm_graph,
+    membership = sink_sbm$membership,
+    graph = sink_sbm$graph,
     mode = "out",
     n_sim = 200,
-    influential_nodes = influential_nodes,
+    influential_nodes = sink_sbm$influential_nodes,
     maximum_walk_length = 100,
     verbose = TRUE
   ))
@@ -134,22 +145,27 @@ testthat::test_that("Walks stuck at sinks raise the premature-ending warning", {
   testthat::expect_true(is.finite(captured$result))
 })
 
-testthat::test_that("Short walks raise the never-visited warning", {
+testthat::test_that("Walks that get stuck after hitting an influential node are discarded", {
   set.seed(42)
-  sbm_graph <- make_sbm_graph(prob_within_group, 0.01)
+  sbm_graph <- igraph::as_directed(make_sbm_graph(prob_within_group, 0.01), mode = "mutual")
   group_membership <- rep(1:2, each = 100)
+  influential_nodes <- select_top_degree_by_group(sbm_graph, group_membership, 5, mode = "out")
 
-  captured <- collect_warning_messages(random_walk_controversy(
-    membership = group_membership,
-    graph = sbm_graph,
-    mode = "all",
-    n_sim = 500,
-    influential_nodes = select_top_degree_by_group(sbm_graph, group_membership, 5),
-    maximum_walk_length = 1,
-    verbose = TRUE
-  ))
+  influential_out_edges <- unlist(igraph::incident_edges(sbm_graph, influential_nodes, mode = "out"))
+  sbm_graph <- igraph::delete_edges(sbm_graph, influential_out_edges)
 
-  testthat::expect_true(any(grepl("never visited an influential node", captured$warnings)))
+  testthat::expect_error(
+    random_walk_controversy(
+      membership = group_membership,
+      graph = sbm_graph,
+      mode = "out",
+      n_sim = 200,
+      influential_nodes = influential_nodes,
+      maximum_walk_length = 500,
+      verbose = FALSE
+    ),
+    "No valid walks"
+  )
 })
 
 testthat::test_that("Unreachable influential nodes raise an error", {
@@ -168,22 +184,21 @@ testthat::test_that("Unreachable influential nodes raise an error", {
       maximum_walk_length = 50,
       verbose = FALSE
     ),
-    "None of the walks reached an influential node"
+    "No valid walks"
   )
 })
 
 testthat::test_that("verbose = FALSE suppresses walk-level warnings", {
   set.seed(42)
-  sbm_graph <- make_sbm_graph(prob_within_group, 0.01)
-  group_membership <- rep(1:2, each = 100)
+  sink_sbm <- make_sink_sbm()
 
   testthat::expect_no_warning(random_walk_controversy(
-    membership = group_membership,
-    graph = sbm_graph,
-    mode = "all",
-    n_sim = 500,
-    influential_nodes = select_top_degree_by_group(sbm_graph, group_membership, 5),
-    maximum_walk_length = 1,
+    membership = sink_sbm$membership,
+    graph = sink_sbm$graph,
+    mode = "out",
+    n_sim = 200,
+    influential_nodes = sink_sbm$influential_nodes,
+    maximum_walk_length = 100,
     verbose = FALSE
   ))
 })

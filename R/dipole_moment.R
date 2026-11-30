@@ -20,10 +20,11 @@ run_label_propagation <- function(graph,
   if (igraph::is_directed(graph)) {
     if (mode == "in") {
       A <- Matrix::t(A)
-    } else if (mode == "all" || is.null(mode)) {
+    } else if (mode == "all") {
       A <- A + Matrix::t(A)
       A[A > 1] <- 1
     }
+    # mode == "out": A is used as is.
   }
 
   if (ego_included) {
@@ -87,21 +88,26 @@ calculate_dipole_moment <- function(graph, opinion_array) {
 
 #' Dipole Moment
 #'
-#' @description Calculates the dipole moment (Morales) to quantify structural polarization in a network.
+#' @description Calculates the dipole moment to quantify structural polarization in a network.
 #'
 #' @param membership A list/vector of group memberships, or a string for a vertex attribute.
-#' @param graph An \code{igraph} graph object representing the network.
-#' @param ego_included Logical. If TRUE, a node's current opinion is factored into its neighborhood average.
+#' @param graph An \code{igraph} graph object.
+#' @param ego_included Logical. If TRUE, a node's current opinion is considered while calculating opinion propagation.
 #' @param update_tolerance Numeric. Convergence threshold between 0 and 1.
 #' @param max_iter Integer. Maximum number of update cycles.
 #' @param k_top Integer. Number of highest-degree nodes to select as influential.
+#'   Must be at least the number of groups. Used only when \code{influential_nodes} is \code{NULL}.
 #' @param influential_nodes Vector of integers. Indices of nodes with fixed extreme opinions.
+#'   If supplied, the default \code{k_top} is not used; passing \code{k_top} explicitly as well is an error.
 #' @param balanced Logical. Ensure equal number of top-degree nodes from both communities.
-#' @param mode Character. "in", "out", or NULL.
+#'   Used only with \code{k_top}.
+#' @param mode Character or \code{NULL}. Used only for directed graphs: "in" makes each node
+#'   average the opinions of nodes pointing to it, "out" of the nodes it points to, and
+#'   "all" or \code{NULL} ignore edge direction. Ignored for undirected graphs.
 #' @param null_models List of \code{igraph} graph objects.
 #'
 #' @return A numeric dipole moment score.
-#' @references Morales, Alfredo Jose, et al. "Measuring political polarization: Twitter shows the two sides of Venezuela." (2015).
+#' @references Morales, Alfredo Jose, et al. "Measuring political polarization: Twitter shows the two sides of Venezuela." (2015), Chaos 25.
 #' @export
 dipole_moment <- function(membership,
                           graph,
@@ -114,52 +120,77 @@ dipole_moment <- function(membership,
                           mode = "in",
                           null_models = NULL) {
 
+  k_top_supplied <- !missing(k_top)
+  balanced_supplied <- !missing(balanced)
 
+  # Check whether a network is an igraph object
   if (!igraph::is_igraph(graph)) stop("Expected an igraph object for the graph parameter.")
 
   if (is.character(membership) && length(membership) == 1) {
     if (!membership %in% igraph::vertex_attr_names(graph)) {
+      # Checks whether the given property name exists within the igraph object
       stop("There is no vertex property with the given group membership name.")
     }
+    # Get the membership attribute from the graph.
     membership <- igraph::vertex_attr(graph, membership)
   }
 
+  # Turn the membership attribute to integers an order them with as.factor
   mem_factor <- as.factor(as.character(membership))
   uq_membership <- levels(mem_factor)
   membership <- as.integer(mem_factor)
 
   if (length(uq_membership) != 2) {
+    # The original definition of the metric permits only two groups.
     stop(sprintf("Dipole moment can only be calculated with exactly two unique
                  membership values, given membership contains %d unique values.",
                  length(uq_membership)))
   }
 
   if (max_iter <= 0){
+    # For label propagation the iteration number must be positive.
     stop("Expected a positive integer for max_iter.")
-    }
+  }
   if (update_tolerance <= 0 || update_tolerance >= 1){
+    # Update tolerance is the difference in opinions. The change must be lower
+    # than tolerance for algorithm to keep working.
     stop("Expected a float in between 0 and 1 for 'update_tolerance'.")
-    }
+  }
   if (!is.logical(ego_included)){
     stop("Expected a boolean value for 'ego_included'.")
+  }
+
+  if (!is.null(influential_nodes)) {
+    # User can only pick one of them. Either you can supply the influential
+    # nodes or you can use the vanilla approach and high degree nodes
+    # will become the beginning of the spread.
+    if (k_top_supplied && !is.null(k_top)) {
+      stop("'influential_nodes' and 'k_top' are mutually exclusive arguments.")
     }
-
-  if (!is.null(influential_nodes) && !is.null(k_top)) {
-    stop("'influential_nodes' and 'k_top' are mutually exclusive arguments.")
+    k_top <- NULL
+  } else if (is.null(k_top)) {
+    stop("Supply either 'k_top' or 'influential_nodes'.")
   }
 
-  if (!is.null(mode) && !(mode %in% c("in", "out"))) {
-    stop("'mode' parameter must be a string either 'in', 'out' or NULL.")
+  if (igraph::is_directed(graph)) {
+    if (is.null(mode)) {
+      mode <- "all"
+    }
+    if (!is.character(mode) || length(mode) != 1 || !(mode %in% c("in", "out", "all"))) {
+      stop("For directed graphs, 'mode' must be one of 'in', 'out', 'all' or NULL.")
+    }
+  } else {
+    mode <- "all"
   }
 
-  if (!is.null(influential_nodes) && balanced) {
+  if (!is.null(influential_nodes) && balanced_supplied && isTRUE(balanced)) {
     warning("A list of influential nodes supplied with the parameter
             'balanced' = TRUE.
             Balance parameter will be ignored.", call. = FALSE)
   }
 
   if (!is.null(k_top)) {
-    if (k_top <= length(uq_membership)) {
+    if (k_top < length(uq_membership)) {
       stop(sprintf("Expected at least 1 influential node for each unique group.
                    Received %d influential nodes for %d groups.",
                    k_top, length(uq_membership)))

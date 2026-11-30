@@ -25,7 +25,9 @@ S3method(smi,default)
 S3method(smi,igraph)
 S3method(smi,table)
 export(assort)
+export(boundary_connectivity)
 export(coleman)
+export(dipole_moment)
 export(ei)
 export(fold)
 export(freeman)
@@ -34,13 +36,16 @@ export(group_sizes)
 export(mixingdf)
 export(mixingm)
 export(orwg)
+export(random_walk_controversy)
 export(smi)
 export(ssi)
 export(symmetrize)
-importFrom(igraph,'E<-')
-importFrom(igraph,'V<-')
-importFrom(igraph,E)
-importFrom(igraph,V)
-importFrom(igraph,is_directed)
-importFrom(igraph,vcount)
-importFrom(igraph,which_loop)
+importFrom(igraph,
+  "E<-",
+  "V<-",
+  E,
+  V,
+  is_directed,
+  vcount,
+  which_loop
+)

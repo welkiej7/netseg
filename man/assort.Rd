@@ -81,13 +81,13 @@ Newman, M. J. (2003) "Mixing patterns in networks" arXiv:cond-mat/0209450v2
 \seealso{
 Mixing matrices: \code{\link[=mixingm]{mixingm()}}
 
-Other segregation measures: 
-\code{\link{coleman}()},
-\code{\link{ei}()},
-\code{\link{freeman}()},
-\code{\link{gamix}()},
-\code{\link{orwg}()},
-\code{\link{smi}()},
-\code{\link{ssi}()}
+Other segregation measures:
+\code{\link[=coleman]{coleman()}},
+\code{\link[=ei]{ei()}},
+\code{\link[=freeman]{freeman()}},
+\code{\link[=gamix]{gamix()}},
+\code{\link[=orwg]{orwg()}},
+\code{\link[=smi]{smi()}},
+\code{\link[=ssi]{ssi()}}
 }
 \concept{segregation measures}

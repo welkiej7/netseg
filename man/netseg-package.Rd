@@ -25,5 +25,10 @@ Useful links:
 \author{
 \strong{Maintainer}: Michal Bojanowski \email{michal2992@gmail.com} (\href{https://orcid.org/0000-0001-7503-852X}{ORCID})
 
+Authors:
+\itemize{
+  \item Michal Bojanowski \email{michal2992@gmail.com} (\href{https://orcid.org/0000-0001-7503-852X}{ORCID})
+}
+
 }
 \keyword{package}

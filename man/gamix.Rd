@@ -54,13 +54,13 @@ Gupta, S., Anderson, R., May, R. (1989) "Networks of sexual contacts:
 implications for the pattern of spread of HIV", AIDS 3:807--817
 }
 \seealso{
-Other segregation measures: 
-\code{\link{assort}()},
-\code{\link{coleman}()},
-\code{\link{ei}()},
-\code{\link{freeman}()},
-\code{\link{orwg}()},
-\code{\link{smi}()},
-\code{\link{ssi}()}
+Other segregation measures:
+\code{\link[=assort]{assort()}},
+\code{\link[=coleman]{coleman()}},
+\code{\link[=ei]{ei()}},
+\code{\link[=freeman]{freeman()}},
+\code{\link[=orwg]{orwg()}},
+\code{\link[=smi]{smi()}},
+\code{\link[=ssi]{ssi()}}
 }
 \concept{segregation measures}

@@ -59,13 +59,13 @@ Coleman, J. (1958) "Relational analysis: The study of social organizations
 with survey methods", \emph{Human Organization} 17:28--36.
 }
 \seealso{
-Other segregation measures: 
-\code{\link{assort}()},
-\code{\link{ei}()},
-\code{\link{freeman}()},
-\code{\link{gamix}()},
-\code{\link{orwg}()},
-\code{\link{smi}()},
-\code{\link{ssi}()}
+Other segregation measures:
+\code{\link[=assort]{assort()}},
+\code{\link[=ei]{ei()}},
+\code{\link[=freeman]{freeman()}},
+\code{\link[=gamix]{gamix()}},
+\code{\link[=orwg]{orwg()}},
+\code{\link[=smi]{smi()}},
+\code{\link[=ssi]{ssi()}}
 }
 \concept{segregation measures}
